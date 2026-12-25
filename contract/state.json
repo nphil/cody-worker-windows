@@ -1,0 +1,115 @@
+{
+  "now": 1798220700,
+  "machines": [
+    {
+      "id": "server",
+      "name": "Server",
+      "icon": "server",
+      "state": "on",
+      "cpu": 0.82,
+      "mem": 0.61,
+      "disk": {
+        "free": 26843545600,
+        "total": 64424509440
+      },
+      "takes": true,
+      "can": [
+        "takes"
+      ],
+      "in_use": false
+    },
+    {
+      "id": "nas",
+      "name": "NAS",
+      "icon": "nas",
+      "state": "on",
+      "cpu": 0.64,
+      "mem": 0.48,
+      "disk": {
+        "free": 38654705664,
+        "total": 195421011968
+      },
+      "takes": true,
+      "can": [
+        "takes"
+      ],
+      "in_use": false
+    },
+    {
+      "id": "pc",
+      "name": "Gaming PC",
+      "icon": "pc",
+      "state": "on",
+      "cpu": 0.55,
+      "mem": 0.39,
+      "disk": {
+        "free": 227633266688,
+        "total": 268435456000
+      },
+      "takes": true,
+      "can": [
+        "takes",
+        "sleep"
+      ],
+      "in_use": true
+    }
+  ],
+  "jobs": [
+    {
+      "id": "forge:7839",
+      "kind": "forge",
+      "machine": "server",
+      "name": "project-a",
+      "what": "checks: packages",
+      "state": "running",
+      "since": 1798220320,
+      "started": 1798220328,
+      "usual": 600,
+      "link": "https://git.example.net/owner/project-a/actions/runs/4964/jobs/7839",
+      "can": [
+        "stop"
+      ]
+    },
+    {
+      "id": "cody:mxztr3a5-1c2d3e4f",
+      "kind": "cody",
+      "machine": "nas",
+      "name": "project-b",
+      "what": "Building",
+      "state": "running",
+      "since": 1798220550,
+      "started": 1798220559,
+      "usual": 480,
+      "link": "https://cody.example.net/?session=00000000",
+      "can": [
+        "stop"
+      ]
+    },
+    {
+      "id": "hold:sim",
+      "kind": "hold",
+      "machine": "pc",
+      "name": "Simulator",
+      "what": "",
+      "state": "running",
+      "since": 1798219800,
+      "started": 1798219800,
+      "can": []
+    },
+    {
+      "id": "forge:7841",
+      "kind": "forge",
+      "name": "project-c",
+      "what": "checks",
+      "state": "waiting",
+      "since": 1798220626,
+      "link": "https://git.example.net/owner/project-c/actions/runs/4966/jobs/7841",
+      "can": [
+        "stop"
+      ]
+    }
+  ],
+  "silent": [
+    "cody"
+  ]
+}

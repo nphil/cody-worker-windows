@@ -1,0 +1,39 @@
+{
+  "v": 1,
+  "program": "0.1.12",
+  "vm": "running",
+  "playing": false,
+  "in_use": true,
+  "takes": true,
+  "cpu": 0.55,
+  "mem": 0.39,
+  "disk": {
+    "free": 227633266688,
+    "total": 268435456000
+  },
+  "holds": [
+    {
+      "who": "cody",
+      "until": 1798221300
+    },
+    {
+      "who": "sim",
+      "until": 1798224300
+    }
+  ],
+  "done": [
+    {
+      "id": "7",
+      "ok": true
+    },
+    {
+      "id": "8",
+      "ok": false,
+      "why": "playing"
+    }
+  ],
+  "stop": [
+    "forge:7839"
+  ],
+  "sleeping": false
+}

@@ -1,0 +1,102 @@
+name: Windows
+
+# The program on the PC: tested on Linux and Windows, then built and rehearsed on disposable Windows machines with
+# Defender on. Runs only in the public copy (deploy/windows/public-copy.sh); what is built here is a test build.
+on:
+  workflow_dispatch:
+  push:
+
+permissions:
+  contents: read
+
+env:
+  ZIG_VERSION: 0.16.0
+  ZIGBUILD_VERSION: 0.23.4
+
+jobs:
+  checks:
+    if: github.repository == 'nphil/cody-worker-windows'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-gnu
+          components: clippy, rustfmt
+      - name: zig and cargo-zigbuild
+        run: |
+          set -eu
+          zig=zig-x86_64-linux-$ZIG_VERSION
+          zigbuild=cargo-zigbuild-x86_64-unknown-linux-musl
+          curl -fsSL -o /tmp/zig.tar.xz "https://ziglang.org/download/$ZIG_VERSION/$zig.tar.xz"
+          echo "70e49664a74374b48b51e6f3fdfbf437f6395d42509050588bd49abe52ba3d00  /tmp/zig.tar.xz" | sha256sum -c -
+          curl -fsSL -o /tmp/zigbuild.tar.xz "https://github.com/rust-cross/cargo-zigbuild/releases/download/v$ZIGBUILD_VERSION/$zigbuild.tar.xz"
+          echo "9e3cf73485edbd45905c8aadbc0fdf869c7ddc3848f0c898229f2680db52e44b  /tmp/zigbuild.tar.xz" | sha256sum -c -
+          mkdir "$HOME/tools"; tar -xJf /tmp/zig.tar.xz -C "$HOME/tools"; tar -xJf /tmp/zigbuild.tar.xz -C "$HOME/tools"
+          echo "$HOME/tools/$zig" >> "$GITHUB_PATH"
+          echo "$HOME/tools/$zigbuild" >> "$GITHUB_PATH"
+      - name: Format, lints and tests
+        run: |
+          set -eu
+          cargo fmt -p windows-program -p shared --check
+          cargo clippy --locked -p windows-program --all-targets -- -D warnings
+          cargo test --locked -p shared -p windows-program
+          cargo-zigbuild clippy --locked -p windows-program --all-targets --target x86_64-pc-windows-gnu -- -D warnings
+
+  # The same tests where the program runs.
+  tests:
+    if: github.repository == 'nphil/cody-worker-windows'
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --locked -p shared -p windows-program
+
+  # Each try builds its own two files, so each judges different ones, and no program is uploaded anywhere.
+  rehearsal:
+    runs-on: windows-2025
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        try: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-gnu
+      - name: zig and cargo-zigbuild
+        shell: bash
+        run: |
+          set -eu
+          zig=zig-x86_64-windows-$ZIG_VERSION
+          zigbuild=cargo-zigbuild-x86_64-pc-windows-msvc
+          cd "$RUNNER_TEMP"
+          curl -fsSL -o zig.zip "https://ziglang.org/download/$ZIG_VERSION/$zig.zip"
+          echo "68659eb5f1e4eb1437a722f1dd889c5a322c9954607f5edcf337bc3684a75a7e *zig.zip" | sha256sum -c -
+          curl -fsSL -o zigbuild.zip "https://github.com/rust-cross/cargo-zigbuild/releases/download/v$ZIGBUILD_VERSION/$zigbuild.zip"
+          echo "cd1226091f9f99ac7b46fb413968fb0b46edbe3ea961817d31b968352de4d4a6 *zigbuild.zip" | sha256sum -c -
+          7z x -bso0 -bsp0 -otools zig.zip
+          7z x -bso0 -bsp0 -otools/zigbuild zigbuild.zip
+          cygpath -w "$PWD/tools/$zig" >> "$GITHUB_PATH"
+          cygpath -w "$(dirname "$(find "$PWD/tools/zigbuild" -name 'cargo-zigbuild.exe' | head -n 1)")" >> "$GITHUB_PATH"
+      - name: Build, two versions
+        shell: bash
+        run: |
+          set -eu
+          built=$(cygpath -u "$RUNNER_TEMP")/built
+          CODY_WORKER_VERSION=0.${{ github.run_number }}.${{ matrix.try }}1 deploy/windows/package.sh "$built/first"
+          CODY_WORKER_VERSION=0.${{ github.run_number }}.${{ matrix.try }}2 deploy/windows/package.sh "$built/next"
+      - name: Set it up, use it, update it and take it away, with Defender on
+        shell: powershell # Windows PowerShell 5.1, the one every PC has
+        run: ./deploy/windows/rehearse.ps1 -From "$env:RUNNER_TEMP\built\first" -Next "$env:RUNNER_TEMP\built\next" -Out rehearsal
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: rehearsal-${{ matrix.try }}
+          path: |
+            rehearsal/*.png
+            rehearsal/*.txt
+            rehearsal/*.json

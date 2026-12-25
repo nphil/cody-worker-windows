@@ -1,0 +1,41 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Cody</title>
+<style>
+  :root { --canvas: #FAF4ED; --sheet: #FFFAF3; --ink: #17131F; --accent: #907AA9; }
+  @media (prefers-color-scheme: dark) { :root { --canvas: #191724; --sheet: #1F1D2E; --ink: #F2EFF6; --accent: #A79BF5; } }
+  body { margin: 0; padding: 16px; background: var(--canvas); color: var(--ink); font: 14px/1.4 "Segoe UI", sans-serif; user-select: none; cursor: default; }
+  ul { margin: 12px 0; padding: 0; list-style: none; background: var(--sheet); border-radius: 12px; }
+  li { padding: 10px 12px; display: flex; justify-content: space-between; gap: 8px; }
+  label { display: flex; justify-content: space-between; margin: 12px 4px; }
+  button { font: inherit; border: 0; border-radius: 8px; padding: 6px 12px; background: var(--accent); color: var(--canvas); }
+  input { accent-color: var(--accent); }
+</style>
+<main>
+  <b id="title">This PC</b>
+  <ul id="jobs"></ul>
+  <label>Takes jobs <input id="takes" type="checkbox"></label>
+  <button id="open">Show everything</button>
+</main>
+<script>
+  // Stands in for web/dist/window.html when the page was not built; same calls as docs/contract.md.
+  const say = (message) => window.ipc.postMessage(JSON.stringify(message))
+  window.show = ({ state, own, connected }) => {
+    const machine = state.machines.find((m) => m.id === own)
+    title.textContent = connected ? `This PC: ${machine ? machine.state : "?"}` : "Not connected"
+    takes.checked = machine ? machine.takes : false
+    jobs.replaceChildren(...state.jobs.filter((j) => j.machine === own).map((job) => {
+      const row = document.createElement("li")
+      row.append(`${job.name} ${job.what}`)
+      const stop = document.createElement("button")
+      stop.textContent = "Stop"
+      stop.onclick = () => say({ do: "stop", job: job.id })
+      row.append(stop)
+      return row
+    }))
+    requestAnimationFrame(() => say({ do: "size", height: document.querySelector("main").offsetHeight + 32 }))
+  }
+  takes.onchange = () => say({ do: "takes", on: takes.checked })
+  open.onclick = () => say({ do: "open" })
+  say({ do: "ready" })
+</script>
